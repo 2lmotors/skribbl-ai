@@ -118,21 +118,23 @@ export async function detectTextInDrawing({ imageBase64, secretWord, apiKey }) {
   try {
     const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
 
-    const prompt = `Tu es le système anti-triche strict d'un jeu de dessin (Pictionary).
+    const prompt = `Tu es le système anti-triche d'un jeu de dessin (Pictionary).
 Examine attentivement cette image de dessin à main levée.
 Le mot secret à dessiner est : "${secretWord || ''}".
-Détermine si le joueur a écrit intentionnellement une ou plusieurs LETTRES DE L'ALPHABET ou un MOT (manuscrit, en majuscules, en minuscules, abréviation ou indice textuel) sur la feuille de dessin.
+Détermine si le joueur a ÉCRIT intentionnellement un MOT, plusieurs LETTRES alignées, ou un indice textuel pour tricher.
 
-RÈGLES IMPORTANTES POUR ÉVITER LES FAUX POSITIFS :
-- Un simple cercle dessiné pour un objet (soleil, tête, roue, ballon) n'est PAS la lettre "O".
-- Un simple triangle ou toit n'est PAS la lettre "A" ou "V".
-- Une simple croix ou un mât/arbre n'est PAS la lettre "X" ou "T" ou "I".
-- Des gribouillis, vagues ou traits de dessin abstraits ne sont PAS des lettres.
-- Réponds "hasText": true UNIQUEMENT si tu reconnais clairement une ou plusieurs lettres de l'alphabet écrites pour communiquer/tricher ou un mot écrit sur le dessin.
+RÈGLES STRICTES POUR ÉVITER LES FAUX POSITIFS (TRÈS IMPORTANT) :
+- Un dessin, animal, objet ou symbole dont la silhouette ressemble à une lettre N'EST PAS de la triche (paréidolie interdite) :
+  * Un hippocampe, serpent, cygne ou route en courbe qui ressemble à un "S" -> PAS DU TEXTE (hasText: false).
+  * Le symbole Bluetooth, un papillon, des lunettes ou des cœurs qui ressemblent à un "B" -> PAS DU TEXTE (hasText: false).
+  * Un croissant de lune ("C"), un hameçon ("J"), un éclair ("Z"/"N"), une échelle ("H"), un soleil/roue ("O"), un toit ("A"/"V"), une croix/mât ("X"/"T"/"I") -> PAS DU TEXTE (hasText: false).
+- En cas de moindre doute entre un objet/symbole dessiné et une lettre écrite, réponds TOUJOURS "hasText": false.
+- Réponds "hasText": true UNIQUEMENT si tu vois avec une certitude >= 90% de l'écriture manuscrite délibérée (un mot lisible, une suite d'au moins 2 lettres écrites pour épeler un indice, ou des caractères clairement écrits à côté du dessin).
 
 Réponds UNIQUEMENT en JSON valide :
 {
   "hasText": true ou false,
+  "confidence": nombre entre 0.0 et 1.0,
   "detectedText": "texte ou lettres détectées si hasText=true, sinon chaîne vide"
 }`;
 
@@ -172,9 +174,12 @@ Réponds UNIQUEMENT en JSON valide :
     if (!rawText) return { hasText: false, detectedText: '' };
 
     const parsed = JSON.parse(rawText);
+    const detected = typeof parsed.detectedText === 'string' ? parsed.detectedText.trim() : '';
+    const confidence = typeof parsed.confidence === 'number' ? parsed.confidence : 0.9;
     return {
-      hasText: Boolean(parsed.hasText),
-      detectedText: typeof parsed.detectedText === 'string' ? parsed.detectedText.trim() : '',
+      hasText: Boolean(parsed.hasText) && confidence >= 0.85 && detected.replace(/\s+/g, '').length >= 2,
+      confidence,
+      detectedText: detected,
     };
   } catch (err) {
     console.warn('Erreur anti-triche vision:', err.message);
