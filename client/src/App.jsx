@@ -13,7 +13,7 @@ import RoundLeaderboardModal from './components/RoundLeaderboardModal.jsx';
 import SoloAIMode from './components/SoloAIMode.jsx';
 import QRCodeModal from './components/QRCodeModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
-import { Play, Copy, Check, Users, Share2, Edit2, Smartphone, Sparkles, X } from 'lucide-react';
+import { Play, Copy, Check, Users, Share2, Edit2, Smartphone, Sparkles, X, LogOut } from 'lucide-react';
 
 const AVATARS = ['🪶', '🎨', '🦊', '🐱', '🐶', '🦁', '🐼', '🦄', '🚀', '👾', '🍕', '⚡'];
 const RANDOM_NAMES = ['Picasso', 'Monet', 'DaVinci', 'Gribouilleur', 'VanGogh', 'DoodlePro', 'ArtisteNinja', 'DessinateurFou'];
