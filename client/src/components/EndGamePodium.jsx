@@ -1,9 +1,18 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Trophy, Medal, Award, RotateCcw, LogOut } from 'lucide-react';
 import { sound } from '../utils/sound.js';
 
 export default function EndGamePodium({ podium = [], onReturnLobby, onLeaveGame }) {
+  const [countdown, setCountdown] = useState(10);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     sound.playVictory();
 
@@ -44,7 +53,10 @@ export default function EndGamePodium({ podium = [], onReturnLobby, onLeaveGame 
         </div>
 
         <h2 className="text-3xl font-black mb-1">Partie terminée !</h2>
-        <p className="text-sm text-slate-400 mb-8">Félicitations aux champions du pinceau !</p>
+        <p className="text-sm text-slate-400 mb-2">Félicitations aux champions du pinceau !</p>
+        <p className="text-xs font-semibold text-indigo-300 mb-6">
+          Retour automatique au salon dans {countdown}s...
+        </p>
 
         {/* Podium visuel */}
         <div className="grid grid-cols-3 gap-3 items-end mb-8 pt-4">

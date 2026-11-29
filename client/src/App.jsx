@@ -320,6 +320,11 @@ export default function App() {
         setWordChoices([]);
       }
 
+      if (state.state === 'LOBBY') {
+        setPodium(null);
+        setRoundEndData(null);
+      }
+
       if (state.state === 'ROUND_OVER') {
         if (state.secretWord) {
           setSecretWord(state.secretWord);
@@ -392,6 +397,16 @@ export default function App() {
       sound.playClose();
     });
 
+    socket.on('kicked_from_room', ({ message }) => {
+      setRoom(null);
+      setPodium(null);
+      setRoundEndData(null);
+      setWordChoices([]);
+      setView('lobby');
+      setErrorMsg(message || 'Vous avez été expulsé du salon.');
+      sound.playClose();
+    });
+
     return () => {
       if (disconnectTimeout) clearTimeout(disconnectTimeout);
       socket.off('connect');
@@ -409,6 +424,7 @@ export default function App() {
       socket.off('round_ended');
       socket.off('game_over');
       socket.off('join_error');
+      socket.off('kicked_from_room');
     };
   }, []);
 
@@ -835,6 +851,16 @@ export default function App() {
                 players={room.players || []}
                 currentDrawerId={room.currentDrawerId}
                 myId={socket.id}
+                isHost={room.hostId === socket.id || room.hostUserId === getOrCreateUserId()}
+                onKickPlayer={(targetPlayerId, nickname) => {
+                  if (window.confirm(`Expulser ${nickname} de la partie (inactivité) ?`)) {
+                    socket.emit('kick_player', {
+                      roomId: room.roomId,
+                      targetPlayerId,
+                      userId: getOrCreateUserId(),
+                    });
+                  }
+                }}
               />
             </div>
 
@@ -929,6 +955,16 @@ export default function App() {
                         players={room.players || []}
                         currentDrawerId={room.currentDrawerId}
                         myId={socket.id}
+                        isHost={room.hostId === socket.id || room.hostUserId === getOrCreateUserId()}
+                        onKickPlayer={(targetPlayerId, nickname) => {
+                          if (window.confirm(`Expulser ${nickname} de la partie (inactivité) ?`)) {
+                            socket.emit('kick_player', {
+                              roomId: room.roomId,
+                              targetPlayerId,
+                              userId: getOrCreateUserId(),
+                            });
+                          }
+                        }}
                       />
                     </div>
                   )}

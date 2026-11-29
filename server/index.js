@@ -145,6 +145,11 @@ io.on('connection', (socket) => {
     roomManager.startGame(roomId, socket.id, userId);
   });
 
+  // Expulser un joueur inactif (hôte uniquement)
+  socket.on('kick_player', ({ roomId, targetPlayerId, userId }) => {
+    roomManager.kickPlayer(roomId, socket.id, targetPlayerId, userId);
+  });
+
   // Choix du mot par le dessinateur
   socket.on('select_word', ({ roomId, word, userId }) => {
     roomManager.confirmWordChoice(roomId, socket.id, word, userId);

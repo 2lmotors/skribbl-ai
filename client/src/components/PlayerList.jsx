@@ -1,10 +1,12 @@
 import React from 'react';
-import { Crown, Paintbrush, Check, Bot } from 'lucide-react';
+import { Crown, Paintbrush, Check, UserX } from 'lucide-react';
 
 export default function PlayerList({
   players = [],
   currentDrawerId,
   myId,
+  isHost = false,
+  onKickPlayer,
 }) {
   // Trier par score décroissant
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
@@ -83,6 +85,20 @@ export default function PlayerList({
                   <div className="p-1 bg-emerald-500 text-white rounded-lg shadow-sm" title="A trouvé le mot !">
                     <Check className="w-3.5 h-3.5" />
                   </div>
+                )}
+                {isHost && !isMe && !player.isAi && onKickPlayer && (
+                  <button
+                    type="button"
+                    onClick={() => onKickPlayer(player.id, player.nickname)}
+                    className={`p-1 rounded-lg transition ${
+                      isDrawer
+                        ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
+                        : 'bg-slate-700/70 hover:bg-rose-600 text-slate-300 hover:text-white'
+                    }`}
+                    title={isDrawer ? 'Expulser ce dessinateur inactif' : 'Expulser du salon'}
+                  >
+                    <UserX className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
             </div>

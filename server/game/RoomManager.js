@@ -301,6 +301,10 @@ export class RoomManager {
 
     room.currentRound = 1;
     room.currentDrawerIndex = 0;
+    room.drawOrder = activePlayers.map(p => p.userId);
+    room.missedTurnQueue = [];
+    room.savedTurnIndex = null;
+    room.isPriorityTurn = false;
     this.startTurn(roomId);
   }
 
@@ -310,10 +314,50 @@ export class RoomManager {
 
     if (room.timer) clearInterval(room.timer);
 
-    const activePlayers = Array.from(room.players.values()).filter(p => !p.isAi);
-    if (activePlayers.length === 0) return;
+    const allHumanPlayers = Array.from(room.players.values()).filter(p => !p.isAi);
+    const connectedHumans = allHumanPlayers.filter(p => p.connected !== false);
+    if (connectedHumans.length === 0) return;
 
-    const drawer = activePlayers[room.currentDrawerIndex % activePlayers.length];
+    if (!room.drawOrder || room.drawOrder.length === 0) {
+      room.drawOrder = allHumanPlayers.map(p => p.userId);
+    }
+    if (!room.missedTurnQueue) room.missedTurnQueue = [];
+
+    let drawer = null;
+    room.isPriorityTurn = false;
+
+    // 1. Si un joueur revenu attend son tour manqué, il récupère son tour de dessin en priorité !
+    const readyPriorityIdx = room.missedTurnQueue.findIndex(uid =>
+      connectedHumans.some(p => p.userId === uid)
+    );
+    if (readyPriorityIdx !== -1) {
+      const priorityUid = room.missedTurnQueue.splice(readyPriorityIdx, 1)[0];
+      drawer = connectedHumans.find(p => p.userId === priorityUid) || null;
+      if (drawer) {
+        room.isPriorityTurn = true;
+      }
+    }
+
+    // 2. Sinon, suivre l'ordre normal de drawOrder (et noter les déconnectés dans missedTurnQueue)
+    if (!drawer) {
+      const orderLen = room.drawOrder.length;
+      for (let step = 0; step < orderLen; step++) {
+        const idx = (room.currentDrawerIndex + step) % orderLen;
+        const uid = room.drawOrder[idx];
+        const candidate = allHumanPlayers.find(p => p.userId === uid);
+        if (candidate && candidate.connected !== false) {
+          drawer = candidate;
+          room.currentDrawerIndex = idx;
+          break;
+        } else if (candidate && candidate.connected === false && !room.missedTurnQueue.includes(uid)) {
+          room.missedTurnQueue.push(uid);
+        }
+      }
+      if (!drawer) {
+        drawer = connectedHumans[0];
+      }
+    }
+
     room.currentDrawerId = drawer.id;
 
     // Réinitialiser l'état du tour
@@ -377,6 +421,7 @@ export class RoomManager {
       room.usedWords.add(normalizeStrict(chosenWord));
     }
     room.state = 'DRAWING';
+    room.firstStrokeAt = null;
     room.timeRemaining = room.settings.roundDuration;
     room.hintMask = this.generateHintMask(chosenWord, 0);
 
@@ -567,6 +612,9 @@ export class RoomManager {
       }
       return;
     } else {
+      if (!room.firstStrokeAt && ['start', 'move', 'shape', 'fill'].includes(action.type)) {
+        room.firstStrokeAt = Date.now();
+      }
       room.canvasActions.push(action);
     }
 
@@ -645,11 +693,19 @@ export class RoomManager {
         // Bonne réponse acceptée !
         player.hasGuessed = true;
 
-        // Calcul des points basé sur la rapidité
-        const timeRatio = Math.max(0.1, room.timeRemaining / room.settings.roundDuration);
-        const baseGuesserPoints = Math.round(100 + timeRatio * 400);
+        // Calcul des points basé sur la rapidité depuis le PREMIER TRAIT du dessinateur
+        // (empêche un dessinateur en tête de dessiner volontairement lentement pour bloquer les points des autres)
+        const effectiveElapsed = room.firstStrokeAt
+          ? Math.max(0, (Date.now() - room.firstStrokeAt) / 1000)
+          : 0;
+        const effectiveRemaining = Math.max(1, room.settings.roundDuration - effectiveElapsed);
+        const guesserRatio = Math.max(0.15, Math.min(1, effectiveRemaining / room.settings.roundDuration));
+        const baseGuesserPoints = Math.round(120 + guesserRatio * 380);
         let guesserPoints = baseGuesserPoints;
-        let drawerPoints = Math.round(baseGuesserPoints * 0.35);
+
+        // Le bonus du dessinateur dépend du temps réel restant (pénalise naturellement la lenteur volontaire)
+        const drawerRatio = Math.max(0.05, room.timeRemaining / room.settings.roundDuration);
+        let drawerPoints = Math.round((100 + drawerRatio * 350) * 0.35);
         const isExact = matchResult.exact;
 
         // RÈGLE PÉNALITÉ / BONUS :
@@ -766,10 +822,15 @@ export class RoomManager {
       const activePlayers = Array.from(room.players.values()).filter(p => !p.isAi);
       if (activePlayers.length === 0) return;
 
-      room.currentDrawerIndex++;
+      // Si ce tour était un rattrapage prioritaire d'un joueur revenu, on reprend l'ordre exact là où il était
+      if (!room.isPriorityTurn) {
+        room.currentDrawerIndex++;
+      }
+
+      const orderLen = room.drawOrder?.length || activePlayers.length;
 
       // Fin d'un round complet si tous les joueurs ont dessiné
-      if (room.currentDrawerIndex >= activePlayers.length) {
+      if (room.currentDrawerIndex >= orderLen && (!room.missedTurnQueue || room.missedTurnQueue.length === 0)) {
         room.currentDrawerIndex = 0;
         room.currentRound++;
 
@@ -783,6 +844,46 @@ export class RoomManager {
     }, 3500);
   }
 
+  kickPlayer(roomId, requesterSocketId, targetPlayerId, requesterUserId = null) {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    if (room.hostId !== requesterSocketId && room.hostUserId !== requesterUserId) return;
+
+    const target = room.players.get(targetPlayerId);
+    if (!target || target.isAi || target.id === room.hostId) return;
+
+    const wasCurrentDrawer = room.currentDrawerId === targetPlayerId;
+    room.players.delete(targetPlayerId);
+    if (room.drawOrder) {
+      room.drawOrder = room.drawOrder.filter(uid => uid !== target.userId);
+    }
+    if (room.missedTurnQueue) {
+      room.missedTurnQueue = room.missedTurnQueue.filter(uid => uid !== target.userId);
+    }
+
+    const targetSocket = this.io.sockets.sockets.get(targetPlayerId);
+    if (targetSocket) {
+      targetSocket.leave(roomId);
+      targetSocket.roomId = null;
+      targetSocket.emit('kicked_from_room', {
+        message: 'Vous avez été retiré de la partie par le créateur du salon (inactivité).',
+      });
+    }
+
+    this.broadcastChat(roomId, {
+      sender: 'Système',
+      text: `🚫 ${target.nickname} a été expulsé du salon par l'hôte.`,
+      type: 'system',
+    });
+
+    if (wasCurrentDrawer && (room.state === 'DRAWING' || room.state === 'SELECTING_WORD')) {
+      if (room.timer) clearInterval(room.timer);
+      this.endTurn(roomId, `${target.nickname} a été expulsé pour inactivité.`);
+    } else {
+      this.broadcastRoomState(roomId);
+    }
+  }
+
   endGame(roomId) {
     const room = this.rooms.get(roomId);
     if (!room) return;
@@ -793,15 +894,20 @@ export class RoomManager {
       .sort((a, b) => b.score - a.score);
 
     this.broadcastRoomState(roomId);
-    this.io.to(roomId).emit('game_over', { podium: rankedPlayers });
+    this.io.to(roomId).emit('game_over', { podium: rankedPlayers, autoLobbySeconds: 10 });
 
-    // Retour au lobby après 12 secondes
+    // Retour automatique au Lobby (page d'accueil du salon) après 10 secondes pour relancer facilement
     setTimeout(() => {
       if (this.rooms.has(roomId)) {
         room.state = 'LOBBY';
+        room.players.forEach(p => {
+          p.score = 0;
+          p.roundScore = 0;
+          p.hasGuessed = false;
+        });
         this.broadcastRoomState(roomId);
       }
-    }, 12000);
+    }, 10000);
   }
 
   broadcastRoomState(roomId) {
