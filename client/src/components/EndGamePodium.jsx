@@ -160,7 +160,7 @@ export default function EndGamePodium({ podium = [], onReturnLobby, onLeaveGame 
             className="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition border border-slate-700 text-sm active:scale-95"
           >
             <LogOut className="w-4 h-4 text-rose-400" />
-            <span>Quitter le jeu</span>
+            <span>Page d'accueil</span>
           </button>
         </div>
       </div>

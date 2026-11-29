@@ -24,6 +24,8 @@ export default function Lobby({
   onStartSoloAI,
   onOpenSettings,
   defaultRoomCode = '',
+  activeRoomCode = '',
+  onRejoinActiveRoom,
 }) {
   const [nickname, setNickname] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState('🪶');
@@ -68,6 +70,7 @@ export default function Lobby({
       .map(w => w.trim())
       .filter(w => w.length > 1);
 
+    localStorage.removeItem('ACTIVE_INPROGRESS_ROOM');
     onCreateRoom({
       nickname: cleanNick,
       avatar: selectedAvatar,
@@ -87,6 +90,7 @@ export default function Lobby({
     if (!cleanCode) return;
 
     localStorage.setItem('SKRIBBL_NICKNAME', cleanNick);
+    localStorage.removeItem('ACTIVE_INPROGRESS_ROOM');
     onJoinRoom(cleanCode, {
       nickname: cleanNick,
       avatar: selectedAvatar,
@@ -270,6 +274,26 @@ export default function Lobby({
 
         {/* Onglets Multijoueur : Rejoindre / Créer */}
         <div>
+          {activeRoomCode && onRejoinActiveRoom && (
+            <div className="mb-4 p-3.5 bg-gradient-to-r from-emerald-950/70 to-indigo-950/70 border border-emerald-500/50 rounded-2xl flex items-center justify-between gap-3 shadow-lg">
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-emerald-300 uppercase tracking-wider">
+                  Partie en cours (#{activeRoomCode})
+                </div>
+                <div className="text-[11px] text-slate-300">
+                  Vous pouvez retourner dans votre partie ou en créer/rejoindre une autre.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onRejoinActiveRoom(activeRoomCode)}
+                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded-xl shrink-0 transition shadow-md active:scale-95"
+              >
+                Retourner dans la partie
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-2xl mb-4 border border-slate-800">
             <button
               onClick={() => setActiveTab('multi')}

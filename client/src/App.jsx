@@ -469,9 +469,33 @@ export default function App() {
   };
 
   const handleLeaveRoom = () => {
+    const isGameInProgress =
+      room && room.state !== 'LOBBY' && room.state !== 'GAME_OVER';
+
+    if (isGameInProgress) {
+      const confirmed = window.confirm(
+        'Êtes-vous sûr de vouloir quitter la partie en cours ? Vous pourrez y revenir depuis la page d’accueil.'
+      );
+      if (!confirmed) return;
+      localStorage.setItem('ACTIVE_INPROGRESS_ROOM', room.roomId);
+    } else {
+      localStorage.removeItem('ACTIVE_INPROGRESS_ROOM');
+    }
+
     currentRoomCodeRef.current = '';
     sessionStorage.removeItem('CURRENT_ROOM_CODE');
-    window.location.href = '/';
+    setRoom(null);
+    setPodium(null);
+    setRoundEndData(null);
+    setWordChoices([]);
+    setView('lobby');
+  };
+
+  const handleRejoinActiveRoom = (roomCode) => {
+    const cleanCode = (roomCode || '').trim().toUpperCase();
+    if (!cleanCode) return;
+    const savedNick = localStorage.getItem('SKRIBBL_NICKNAME') || myNickname || 'Artiste';
+    handleJoinRoom(cleanCode, { nickname: savedNick, avatar: myAvatar });
   };
 
   const handleShareLink = async () => {
@@ -564,6 +588,8 @@ export default function App() {
           }}
           onOpenSettings={() => setIsSettingsOpen(true)}
           defaultRoomCode={urlRoomCode}
+          activeRoomCode={localStorage.getItem('ACTIVE_INPROGRESS_ROOM') || ''}
+          onRejoinActiveRoom={handleRejoinActiveRoom}
         />
       )}
 
@@ -614,6 +640,15 @@ export default function App() {
                 >
                   <Smartphone className="w-4 h-4 text-indigo-400" />
                   <span className="hidden sm:inline">QR Code</span>
+                </button>
+
+                <button
+                  onClick={handleLeaveRoom}
+                  className="py-2 px-3 bg-slate-800 hover:bg-rose-600/80 border border-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                  title="Retourner sur la première page"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Accueil</span>
                 </button>
               </div>
             </div>
