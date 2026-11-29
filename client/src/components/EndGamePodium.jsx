@@ -44,6 +44,7 @@ export default function EndGamePodium({ podium = [], onReturnLobby, onLeaveGame 
   const first = podium[0];
   const second = podium[1];
   const third = podium[2];
+  const others = podium.slice(3);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
@@ -115,6 +116,34 @@ export default function EndGamePodium({ podium = [], onReturnLobby, onLeaveGame 
             )}
           </div>
         </div>
+
+        {/* Suite du classement si plus de 3 joueurs */}
+        {others.length > 0 && (
+          <div className="mb-5 bg-slate-800/60 border border-slate-700/80 rounded-2xl p-3 text-left max-h-36 overflow-y-auto space-y-1.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-1">
+              Suite du classement
+            </div>
+            {others.map((player, idx) => (
+              <div
+                key={player.id || player.userId || idx}
+                className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-900/70 border border-slate-700/50"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs font-mono font-bold text-slate-400 w-6">
+                    #{idx + 4}
+                  </span>
+                  <span className="text-base shrink-0">{player.avatar || '🎨'}</span>
+                  <span className="text-sm font-semibold text-slate-200 truncate">
+                    {player.nickname}
+                  </span>
+                </div>
+                <span className="text-xs font-mono font-bold text-indigo-300 shrink-0">
+                  {player.score} pts
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Boutons d'action de fin de partie */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
