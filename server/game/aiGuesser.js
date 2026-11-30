@@ -6,9 +6,8 @@ try {
 } catch (e) {}
 
 const GEMINI_VISION_MODELS = [
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-flash-latest',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-flash-lite-latest',
   'gemini-3-flash-preview',
 ];
 
@@ -308,7 +307,7 @@ Retourne UNIQUEMENT un JSON valide avec une liste de tracés ("strokes") :
     const parsed = await callGeminiWithFallback({
       apiKey: effectiveKey,
       temperature: difficulty === 'amateur' ? 0.7 : 0.3,
-      models: ['gemini-2.5-flash-lite', 'gemini-flash-latest'],
+      models: ['gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest', 'gemini-3-flash-preview'],
       timeoutMs: 8500,
       contents: [{ parts: [{ text: prompt }] }],
     });
