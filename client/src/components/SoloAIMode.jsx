@@ -214,7 +214,7 @@ export default function SoloAIMode({
         pts.forEach((pt, idx) => {
           const x = Math.max(0.02, Math.min(0.98, (pt.x || 0) / 800));
           const y = Math.max(0.02, Math.min(0.98, (pt.y || 0) / 500));
-          const type = idx === 0 ? 'start' : 'move';
+          const type = idx === 0 ? 'start' : 'draw';
 
           const tid = setTimeout(() => {
             setExternalDrawAction({ type, x, y, color, size });
@@ -401,7 +401,6 @@ export default function SoloAIMode({
             disabled={!isRoundActive || hasWonCurrentRound}
             placeholder="Tape ce que l'IA dessine..."
             className="flex-1 px-4 py-2.5 bg-slate-900 border border-indigo-500/50 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-400"
-            autoFocus
           />
           <button
             type="submit"
