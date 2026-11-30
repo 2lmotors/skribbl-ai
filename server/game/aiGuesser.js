@@ -5,78 +5,99 @@ try {
   dns.setDefaultResultOrder('ipv4first');
 } catch (e) {}
 
-export async function guessDrawingWithAI({ imageBase64, apiKey, difficulty = 'expert' }) {
-  const effectiveKey = apiKey || process.env.GEMINI_API_KEY;
+const GEMINI_VISION_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-flash-latest',
+  'gemini-3-flash-preview',
+];
 
-  const levelConfig = {
-    amateur: { minGuesses: 1, maxGuesses: 2, temp: 0.85, hint: 'Tu es un joueur débutant un peu distrait : fais des suppositions simples et parfois approximatives.' },
-    expert: { minGuesses: 2, maxGuesses: 3, temp: 0.45, hint: 'Tu es un bon joueur attentif : propose des mots cohérents avec ce que tu vois.' },
-    pro: { minGuesses: 3, maxGuesses: 4, temp: 0.2, hint: 'Tu es un joueur très observateur et rapide : analyse chaque détail du dessin.' },
-  }[difficulty] || { minGuesses: 2, maxGuesses: 3, temp: 0.45, hint: '' };
-
-  if (effectiveKey && effectiveKey.trim().length > 10) {
+async function callGeminiWithFallback({ apiKey, contents, temperature = 0.35 }) {
+  for (const model of GEMINI_VISION_MODELS) {
     try {
-      const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-
-      const prompt = `Tu es un joueur humain dans le jeu LaPlume (Pictionary).
-${levelConfig.hint}
-Regarde UNIQUEMENT cette image de dessin à main levée.
-RÈGLE CRUCIALE : Si le dessin est vide, un simple gribouillis incompréhensible, ou juste quelques traits sans forme claire, NE DEVINE PAS AU HASARD un mot parfait — dis honnêtement que tu ne reconnais pas encore et mets "guesses": [].
-Sinon, donne entre ${levelConfig.minGuesses} et ${levelConfig.maxGuesses} propositions de mots en français (noms communs au singulier, tout en minuscules, sans article).
-Ajoute aussi une petite réaction courte et humaine en français.
-
-Réponds UNIQUEMENT avec un objet JSON valide au format :
-{
-  "guesses": ["mot1", "mot2"],
-  "comment": "Ta réaction courte en français"
-}`;
-
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${effectiveKey.trim()}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey.trim()}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  {
-                    inline_data: {
-                      mime_type: 'image/png',
-                      data: cleanBase64,
-                    },
-                  },
-                ],
-              },
-            ],
+            contents,
             generationConfig: {
               response_mime_type: 'application/json',
-              temperature: levelConfig.temp,
+              temperature,
             },
           }),
         }
       );
 
       if (!response.ok) {
-        const errText = await response.text();
-        console.warn('Erreur API Gemini:', response.status, errText);
-        throw new Error(`API Gemini status ${response.status}`);
+        console.warn(`Gemini ${model} -> HTTP ${response.status}`);
+        continue;
       }
 
       const data = await response.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (rawText) {
-        const parsed = JSON.parse(rawText);
-        return {
-          success: true,
-          provider: 'gemini',
-          guesses: Array.isArray(parsed.guesses) ? parsed.guesses.slice(0, levelConfig.maxGuesses) : [],
-          comment: parsed.comment || "Hmm, laisse-moi réfléchir...",
-        };
+        return JSON.parse(rawText);
       }
     } catch (err) {
-      console.error('Erreur lors de l\'appel Gemini:', err.message);
+      console.warn(`Gemini ${model} erreur:`, err.message);
+    }
+  }
+  return null;
+}
+
+export async function guessDrawingWithAI({ imageBase64, apiKey, difficulty = 'expert' }) {
+  const effectiveKey = apiKey || process.env.GEMINI_API_KEY;
+
+  const levelConfig = {
+    amateur: { minGuesses: 2, maxGuesses: 3, temp: 0.75, hint: 'Tu es un joueur amateur attentif : propose des mots simples et courants.' },
+    expert: { minGuesses: 3, maxGuesses: 4, temp: 0.4, hint: 'Tu es un bon joueur observateur : analyse bien la silhouette et les détails.' },
+    pro: { minGuesses: 4, maxGuesses: 5, temp: 0.2, hint: 'Tu es un joueur pro très perspicace : identifie même les croquis rapides avec des synonymes précis.' },
+  }[difficulty] || { minGuesses: 3, maxGuesses: 4, temp: 0.4, hint: '' };
+
+  if (effectiveKey && effectiveKey.trim().length > 10) {
+    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+
+    const prompt = `Tu es un joueur dans le jeu LaPlume (Pictionary).
+${levelConfig.hint}
+Regarde ce dessin fait à la main (à la souris ou au doigt, donc parfois schématique).
+Essaie d'identifier ce qu'il représente !
+- Si la feuille est presque vide ou ne contient qu'un gribouillis informe sans objet reconnaissable, réponds "guesses": [] et dis que tu ne vois pas encore de forme claire.
+- Sinon, donne entre ${levelConfig.minGuesses} et ${levelConfig.maxGuesses} propositions en français (noms communs au singulier, en minuscules, sans article, incluant des synonymes proches).
+Ajoute une réaction courte et naturelle en français.
+
+Réponds UNIQUEMENT en JSON valide :
+{
+  "guesses": ["mot1", "mot2", "mot3"],
+  "comment": "Ta réaction courte en français"
+}`;
+
+    const parsed = await callGeminiWithFallback({
+      apiKey: effectiveKey,
+      temperature: levelConfig.temp,
+      contents: [
+        {
+          parts: [
+            { text: prompt },
+            {
+              inline_data: {
+                mime_type: 'image/png',
+                data: cleanBase64,
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    if (parsed) {
+      return {
+        success: true,
+        provider: 'gemini',
+        guesses: Array.isArray(parsed.guesses) ? parsed.guesses.slice(0, levelConfig.maxGuesses) : [],
+        comment: parsed.comment || "Hmm, laisse-moi réfléchir...",
+      };
     }
   }
 
@@ -105,15 +126,14 @@ export async function generateAIDrawing({ word, apiKey, difficulty = 'expert' })
   const effectiveKey = apiKey || process.env.GEMINI_API_KEY;
 
   if (effectiveKey && effectiveKey.trim().length > 10 && word) {
-    try {
-      const detailHint =
-        difficulty === 'amateur'
-          ? 'Dessin simple et un peu maladroit avec 4 à 6 tracés basiques.'
-          : difficulty === 'pro'
-          ? 'Dessin détaillé, propre et très reconnaissable avec 8 à 14 tracés.'
-          : 'Dessin clair et reconnaissable avec 6 à 10 tracés.';
+    const detailHint =
+      difficulty === 'amateur'
+        ? 'Dessin simple et un peu maladroit avec 4 à 6 tracés basiques.'
+        : difficulty === 'pro'
+        ? 'Dessin détaillé, propre et très reconnaissable avec 8 à 14 tracés.'
+        : 'Dessin clair et reconnaissable avec 6 à 10 tracés.';
 
-      const prompt = `Tu es un joueur qui dessine le mot "${word}" sur un tableau blanc de taille 800x500 pixels (x de 80 à 720, y de 60 à 440).
+    const prompt = `Tu es un joueur qui dessine le mot "${word}" sur un tableau blanc de taille 800x500 pixels (x de 80 à 720, y de 60 à 440).
 ${detailHint}
 N'écris JAMAIS aucune lettre ni aucun texte. Dessine uniquement des formes visuelles.
 Retourne UNIQUEMENT un JSON valide avec une liste de tracés ("strokes") :
@@ -127,33 +147,14 @@ Retourne UNIQUEMENT un JSON valide avec une liste de tracés ("strokes") :
   ]
 }`;
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${effectiveKey.trim()}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              response_mime_type: 'application/json',
-              temperature: difficulty === 'amateur' ? 0.7 : 0.3,
-            },
-          }),
-        }
-      );
+    const parsed = await callGeminiWithFallback({
+      apiKey: effectiveKey,
+      temperature: difficulty === 'amateur' ? 0.7 : 0.3,
+      contents: [{ parts: [{ text: prompt }] }],
+    });
 
-      if (response.ok) {
-        const data = await response.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawText) {
-          const parsed = JSON.parse(rawText);
-          if (Array.isArray(parsed.strokes) && parsed.strokes.length > 0) {
-            return { strokes: parsed.strokes };
-          }
-        }
-      }
-    } catch (err) {
-      console.warn('Erreur génération dessin IA:', err.message);
+    if (parsed && Array.isArray(parsed.strokes) && parsed.strokes.length > 0) {
+      return { strokes: parsed.strokes };
     }
   }
 
@@ -226,42 +227,27 @@ Réponds UNIQUEMENT en JSON valide :
   "detectedText": "texte ou lettres détectées si hasText=true, sinon chaîne vide"
 }`;
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${effectiveKey.trim()}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
+    const parsed = await callGeminiWithFallback({
+      apiKey: effectiveKey,
+      temperature: 0.1,
+      contents: [
+        {
+          parts: [
+            { text: prompt },
             {
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: 'image/png',
-                    data: cleanBase64,
-                  },
-                },
-              ],
+              inline_data: {
+                mime_type: 'image/png',
+                data: cleanBase64,
+              },
             },
           ],
-          generationConfig: {
-            response_mime_type: 'application/json',
-            temperature: 0.1,
-          },
-        }),
-      }
-    );
+        },
+      ],
+    });
 
-    if (!response.ok) {
+    if (!parsed) {
       return { hasText: false, detectedText: '' };
     }
-
-    const data = await response.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return { hasText: false, detectedText: '' };
-
-    const parsed = JSON.parse(rawText);
     const detected = typeof parsed.detectedText === 'string' ? parsed.detectedText.trim() : '';
     const confidence = typeof parsed.confidence === 'number' ? parsed.confidence : 0.9;
     return {

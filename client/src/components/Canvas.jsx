@@ -12,6 +12,7 @@ export default function Canvas({
   activeTool = 'brush',
   activeColor = '#000000',
   brushSize = 8,
+  externalDrawAction = null,
   onDrawAction,
   onSnapshotReady,
   onClear,
@@ -216,6 +217,13 @@ export default function Canvas({
       // Ne PAS appeler ctx.closePath() pour les tracés à main levée, sinon les traits courbés se referment en boucle
     }
   }, [drawHollowShape, performUndo, saveUndoSnapshot]);
+
+  // Exécution directe des actions externes (ex: tracés de l'IA en Mode Solo)
+  useEffect(() => {
+    if (externalDrawAction) {
+      applyDrawAction(externalDrawAction);
+    }
+  }, [externalDrawAction, applyDrawAction]);
 
   // ÉCOUTE DIRECTE DU SOCKET SANS PERTE DE PAQUETS (0 TRAIT MANQUANT)
   useEffect(() => {

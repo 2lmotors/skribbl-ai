@@ -20,7 +20,17 @@ function normalizeGuess(str) {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '')
     .trim();
+}
+
+function isGuessMatch(guess, secret) {
+  const g = normalizeGuess(guess);
+  const s = normalizeGuess(secret);
+  if (!g || !s) return false;
+  if (g === s || g === `${s}s` || `${g}s` === s) return true;
+  if (s.length >= 4 && g.includes(s)) return true;
+  return false;
 }
 
 export default function SoloAIMode({
@@ -190,8 +200,7 @@ export default function SoloAIMode({
         setAiComment(result.comment);
       }
 
-      const normalizedSecret = normalizeGuess(currentWordRef.current);
-      const found = guesses.some((g) => normalizeGuess(g) === normalizedSecret);
+      const found = guesses.some((g) => isGuessMatch(g, currentWordRef.current));
 
       if (found && !hasWonRef.current && isRoundActive) {
         triggerRoundWin(`🎯 J'ai trouvé ! C'était "${currentWordRef.current.toUpperCase()}" !`);
@@ -277,7 +286,7 @@ export default function SoloAIMode({
     if (!guess) return;
 
     setPlayerGuessText('');
-    if (normalizeGuess(guess) === normalizeGuess(currentWord)) {
+    if (isGuessMatch(guess, currentWord)) {
       setPlayerFeedback('');
       triggerRoundWin(`Bravo ! Tu as deviné mon dessin : "${currentWord.toUpperCase()}" !`);
     } else {
@@ -442,7 +451,7 @@ export default function SoloAIMode({
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 {aiGuesses.length > 0 ? (
                   aiGuesses.map((guess, idx) => {
-                    const isMatch = normalizeGuess(guess) === normalizeGuess(currentWord);
+                    const isMatch = isGuessMatch(guess, currentWord);
                     return (
                       <span
                         key={idx}
