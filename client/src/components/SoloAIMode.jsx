@@ -442,13 +442,19 @@ export default function SoloAIMode({
         </div>
       </header>
 
-      {/* BANNIÈRE MOT À DESSINER / INDICE */}
+      {/* BANNIÈRE MOT À DESSINER / INDICE / RÉVÉLATION */}
       <div className="bg-gradient-to-r from-pink-500/20 via-indigo-500/20 to-purple-500/20 border border-indigo-400/40 px-3 py-1 rounded-xl text-center shrink-0 shadow-sm flex items-center justify-center gap-2">
         <span className="text-[10px] sm:text-xs uppercase font-extrabold text-indigo-300 tracking-wider shrink-0">
-          {turnRole === 'player_draw' ? 'Mot à dessiner :' : "L'IA dessine :"}
+          {turnRole === 'player_draw'
+            ? 'Mot à dessiner :'
+            : !isRoundActive && !hasWonCurrentRound
+            ? '⏱️ Le mot était :'
+            : "L'IA dessine :"}
         </span>
         <span className="text-sm sm:text-xl font-black uppercase tracking-wider text-white">
-          {turnRole === 'player_draw' || hasWonCurrentRound ? currentWord : maskedWord}
+          {turnRole === 'player_draw' || hasWonCurrentRound || !isRoundActive
+            ? currentWord
+            : maskedWord}
         </span>
       </div>
 
