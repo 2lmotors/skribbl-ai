@@ -126,18 +126,169 @@ Réponds UNIQUEMENT en JSON valide :
   };
 }
 
+const BUILTIN_DRAWINGS = {
+  soleil: [
+    { color: '#f59e0b', size: 10, points: circlePts(400, 250, 75, 16) },
+    { color: '#f59e0b', size: 8, points: [{ x: 400, y: 155 }, { x: 400, y: 95 }] },
+    { color: '#f59e0b', size: 8, points: [{ x: 400, y: 345 }, { x: 400, y: 405 }] },
+    { color: '#f59e0b', size: 8, points: [{ x: 305, y: 250 }, { x: 245, y: 250 }] },
+    { color: '#f59e0b', size: 8, points: [{ x: 495, y: 250 }, { x: 555, y: 250 }] },
+    { color: '#f59e0b', size: 8, points: [{ x: 332, y: 182 }, { x: 290, y: 140 }] },
+    { color: '#f59e0b', size: 8, points: [{ x: 468, y: 182 }, { x: 510, y: 140 }] },
+    { color: '#f59e0b', size: 8, points: [{ x: 332, y: 318 }, { x: 290, y: 360 }] },
+    { color: '#f59e0b', size: 8, points: [{ x: 468, y: 318 }, { x: 510, y: 360 }] },
+  ],
+  maison: [
+    { color: '#2563eb', size: 9, points: [{ x: 270, y: 240 }, { x: 270, y: 410 }, { x: 530, y: 410 }, { x: 530, y: 240 }, { x: 270, y: 240 }] },
+    { color: '#dc2626', size: 10, points: [{ x: 245, y: 240 }, { x: 400, y: 110 }, { x: 555, y: 240 }] },
+    { color: '#92400e', size: 8, points: [{ x: 370, y: 410 }, { x: 370, y: 315 }, { x: 430, y: 315 }, { x: 430, y: 410 }] },
+    { color: '#38bdf8', size: 7, points: [{ x: 300, y: 275 }, { x: 345, y: 275 }, { x: 345, y: 315 }, { x: 300, y: 315 }, { x: 300, y: 275 }] },
+  ],
+  arbre: [
+    { color: '#78350f', size: 14, points: [{ x: 380, y: 430 }, { x: 385, y: 270 }, { x: 415, y: 270 }, { x: 420, y: 430 }] },
+    { color: '#16a34a', size: 11, points: circlePts(400, 195, 95, 16) },
+    { color: '#22c55e', size: 9, points: circlePts(335, 225, 60, 12) },
+    { color: '#22c55e', size: 9, points: circlePts(465, 225, 60, 12) },
+  ],
+  chat: [
+    { color: '#111827', size: 8, points: circlePts(400, 265, 95, 18) },
+    { color: '#111827', size: 8, points: [{ x: 325, y: 195 }, { x: 310, y: 105 }, { x: 370, y: 172 }] },
+    { color: '#111827', size: 8, points: [{ x: 475, y: 195 }, { x: 490, y: 105 }, { x: 430, y: 172 }] },
+    { color: '#111827', size: 7, points: circlePts(365, 245, 12, 8) },
+    { color: '#111827', size: 7, points: circlePts(435, 245, 12, 8) },
+    { color: '#ec4899', size: 7, points: [{ x: 390, y: 275 }, { x: 410, y: 275 }, { x: 400, y: 290 }, { x: 390, y: 275 }] },
+    { color: '#4b5563', size: 5, points: [{ x: 340, y: 280 }, { x: 255, y: 265 }] },
+    { color: '#4b5563', size: 5, points: [{ x: 340, y: 292 }, { x: 255, y: 300 }] },
+    { color: '#4b5563', size: 5, points: [{ x: 460, y: 280 }, { x: 545, y: 265 }] },
+    { color: '#4b5563', size: 5, points: [{ x: 460, y: 292 }, { x: 545, y: 300 }] },
+  ],
+  voiture: [
+    { color: '#dc2626', size: 9, points: [{ x: 190, y: 320 }, { x: 190, y: 255 }, { x: 270, y: 250 }, { x: 320, y: 185 }, { x: 485, y: 185 }, { x: 535, y: 250 }, { x: 615, y: 260 }, { x: 615, y: 320 }, { x: 190, y: 320 }] },
+    { color: '#111827', size: 10, points: circlePts(275, 330, 38, 12) },
+    { color: '#111827', size: 10, points: circlePts(525, 330, 38, 12) },
+    { color: '#38bdf8', size: 6, points: [{ x: 330, y: 245 }, { x: 345, y: 200 }, { x: 465, y: 200 }, { x: 495, y: 245 }, { x: 330, y: 245 }] },
+  ],
+  bateau: [
+    { color: '#78350f', size: 10, points: [{ x: 210, y: 310 }, { x: 590, y: 310 }, { x: 530, y: 390 }, { x: 270, y: 390 }, { x: 210, y: 310 }] },
+    { color: '#111827', size: 8, points: [{ x: 400, y: 310 }, { x: 400, y: 120 }] },
+    { color: '#ef4444', size: 9, points: [{ x: 400, y: 130 }, { x: 535, y: 275 }, { x: 400, y: 275 }] },
+    { color: '#2563eb', size: 6, points: [{ x: 150, y: 410 }, { x: 250, y: 395 }, { x: 350, y: 415 }, { x: 450, y: 395 }, { x: 550, y: 415 }, { x: 650, y: 400 }] },
+  ],
+  poisson: [
+    { color: '#0284c7', size: 9, points: [{ x: 230, y: 250 }, { x: 320, y: 175 }, { x: 460, y: 175 }, { x: 540, y: 250 }, { x: 460, y: 325 }, { x: 320, y: 325 }, { x: 230, y: 250 }] },
+    { color: '#0284c7', size: 9, points: [{ x: 540, y: 250 }, { x: 630, y: 185 }, { x: 630, y: 315 }, { x: 540, y: 250 }] },
+    { color: '#111827', size: 8, points: circlePts(295, 235, 10, 8) },
+  ],
+  fleur: [
+    { color: '#16a34a', size: 9, points: [{ x: 400, y: 270 }, { x: 400, y: 430 }] },
+    { color: '#facc15', size: 10, points: circlePts(400, 210, 38, 12) },
+    { color: '#ec4899', size: 9, points: circlePts(400, 140, 35, 10) },
+    { color: '#ec4899', size: 9, points: circlePts(465, 185, 35, 10) },
+    { color: '#ec4899', size: 9, points: circlePts(445, 260, 35, 10) },
+    { color: '#ec4899', size: 9, points: circlePts(355, 260, 35, 10) },
+    { color: '#ec4899', size: 9, points: circlePts(335, 185, 35, 10) },
+  ],
+  etoile: [
+    {
+      color: '#eab308',
+      size: 10,
+      points: [
+        { x: 400, y: 95 },
+        { x: 440, y: 205 },
+        { x: 555, y: 205 },
+        { x: 465, y: 275 },
+        { x: 495, y: 385 },
+        { x: 400, y: 320 },
+        { x: 305, y: 385 },
+        { x: 335, y: 275 },
+        { x: 245, y: 205 },
+        { x: 360, y: 205 },
+        { x: 400, y: 95 },
+      ],
+    },
+  ],
+  coeur: [
+    {
+      color: '#e11d48',
+      size: 11,
+      points: [
+        { x: 400, y: 400 },
+        { x: 245, y: 265 },
+        { x: 245, y: 175 },
+        { x: 315, y: 125 },
+        { x: 400, y: 185 },
+        { x: 485, y: 125 },
+        { x: 555, y: 175 },
+        { x: 555, y: 265 },
+        { x: 400, y: 400 },
+      ],
+    },
+  ],
+  fusee: [
+    { color: '#64748b', size: 9, points: [{ x: 355, y: 335 }, { x: 355, y: 185 }, { x: 400, y: 95 }, { x: 445, y: 185 }, { x: 445, y: 335 }, { x: 355, y: 335 }] },
+    { color: '#dc2626', size: 8, points: [{ x: 355, y: 275 }, { x: 305, y: 350 }, { x: 355, y: 335 }] },
+    { color: '#dc2626', size: 8, points: [{ x: 445, y: 275 }, { x: 495, y: 350 }, { x: 445, y: 335 }] },
+    { color: '#38bdf8', size: 8, points: circlePts(400, 225, 22, 10) },
+    { color: '#f97316', size: 9, points: [{ x: 375, y: 340 }, { x: 400, y: 420 }, { x: 425, y: 340 }] },
+  ],
+  lunettes: [
+    { color: '#111827', size: 9, points: circlePts(310, 250, 62, 14) },
+    { color: '#111827', size: 9, points: circlePts(490, 250, 62, 14) },
+    { color: '#111827', size: 8, points: [{ x: 372, y: 245 }, { x: 428, y: 245 }] },
+    { color: '#111827', size: 7, points: [{ x: 248, y: 240 }, { x: 180, y: 195 }] },
+    { color: '#111827', size: 7, points: [{ x: 552, y: 240 }, { x: 620, y: 195 }] },
+  ],
+};
+
+function circlePts(cx, cy, r, steps = 14) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    pts.push({ x: Math.round(cx + Math.cos(a) * r), y: Math.round(cy + Math.sin(a) * r) });
+  }
+  return pts;
+}
+
+function subdivideStrokes(strokes) {
+  return strokes.map((s) => {
+    const pts = s.points || [];
+    if (pts.length < 2) return s;
+    const dense = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      dense.push({
+        x: Math.round((a.x + b.x) / 2),
+        y: Math.round((a.y + b.y) / 2),
+      });
+      dense.push(b);
+    }
+    return { ...s, points: dense };
+  });
+}
+
 /**
  * Génère une séquence de coups de pinceau vectoriels (800x500) pour que l'IA dessine elle-même en Solo.
  */
 export async function generateAIDrawing({ word, apiKey, difficulty = 'expert' }) {
   const effectiveKey = apiKey || process.env.GEMINI_API_KEY;
+  const cleanKey = (word || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+  // 1. Si le mot est dans notre bibliothèque de dessins précis, on l'utilise directement (0 latence, 100% net !)
+  if (BUILTIN_DRAWINGS[cleanKey]) {
+    return { strokes: subdivideStrokes(BUILTIN_DRAWINGS[cleanKey]), actualWord: word };
+  }
 
   if (effectiveKey && effectiveKey.trim().length > 10 && word) {
     const detailHint =
       difficulty === 'amateur'
-        ? 'Dessin simple et un peu maladroit avec 4 à 6 tracés basiques.'
+        ? 'Dessin simple avec 4 à 6 tracés basiques.'
         : difficulty === 'pro'
-        ? 'Dessin détaillé, propre et très reconnaissable avec 8 à 14 tracés.'
+        ? 'Dessin détaillé et très reconnaissable avec 8 à 14 tracés.'
         : 'Dessin clair et reconnaissable avec 6 à 10 tracés.';
 
     const prompt = `Tu es un joueur qui dessine le mot "${word}" sur un tableau blanc de taille 800x500 pixels (x de 80 à 720, y de 60 à 440).
@@ -158,49 +309,22 @@ Retourne UNIQUEMENT un JSON valide avec une liste de tracés ("strokes") :
       apiKey: effectiveKey,
       temperature: difficulty === 'amateur' ? 0.7 : 0.3,
       models: ['gemini-2.5-flash-lite', 'gemini-flash-latest'],
-      timeoutMs: 4500,
+      timeoutMs: 8500,
       contents: [{ parts: [{ text: prompt }] }],
     });
 
     if (parsed && Array.isArray(parsed.strokes) && parsed.strokes.length > 0) {
-      return { strokes: parsed.strokes };
+      return { strokes: subdivideStrokes(parsed.strokes), actualWord: word };
     }
   }
 
-  // Dessin de secours propre (soleil / maison / étoile) si pas de clé API
+  // 2. Fallback varié (plus jamais toujours le même dessin) : choisit un dessin aléatoire et met à jour le mot secret
+  const keys = Object.keys(BUILTIN_DRAWINGS);
+  const pickedKey = keys[Math.floor(Math.random() * keys.length)];
+  const displayMap = { etoile: 'étoile', coeur: 'cœur', fusee: 'fusée' };
   return {
-    strokes: [
-      {
-        color: '#2563eb',
-        size: 8,
-        points: [
-          { x: 280, y: 240 },
-          { x: 520, y: 240 },
-          { x: 520, y: 400 },
-          { x: 280, y: 400 },
-          { x: 280, y: 240 },
-        ],
-      },
-      {
-        color: '#dc2626',
-        size: 8,
-        points: [
-          { x: 260, y: 240 },
-          { x: 400, y: 120 },
-          { x: 540, y: 240 },
-        ],
-      },
-      {
-        color: '#92400e',
-        size: 8,
-        points: [
-          { x: 375, y: 400 },
-          { x: 375, y: 315 },
-          { x: 425, y: 315 },
-          { x: 425, y: 400 },
-        ],
-      },
-    ],
+    strokes: subdivideStrokes(BUILTIN_DRAWINGS[pickedKey]),
+    actualWord: displayMap[pickedKey] || pickedKey,
   };
 }
 

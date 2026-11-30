@@ -211,8 +211,12 @@ export default function SoloAIMode({
       }
     };
 
-    const handleAiDrawResult = ({ strokes }) => {
+    const handleAiDrawResult = ({ strokes, actualWord }) => {
       if (!Array.isArray(strokes) || turnRoleRef.current !== 'ai_draw') return;
+      if (actualWord && actualWord !== currentWordRef.current) {
+        setCurrentWord(actualWord);
+        currentWordRef.current = actualWord;
+      }
       clearAiDrawTimers();
       setIsPreparingAiDraw(false);
       setAiComment("C'est à mon tour de dessiner ! Regarde le tableau et devine le mot.");
