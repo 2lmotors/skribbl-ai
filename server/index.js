@@ -7,7 +7,7 @@ import path from 'path';
 import os from 'os';
 import { fileURLToPath } from 'url';
 import { RoomManager } from './game/RoomManager.js';
-import { guessDrawingWithAI } from './game/aiGuesser.js';
+import { guessDrawingWithAI, generateAIDrawing } from './game/aiGuesser.js';
 import { WORD_CATEGORIES, getRandomWord } from './game/words.js';
 
 dotenv.config();
@@ -166,9 +166,15 @@ io.on('connection', (socket) => {
   });
 
   // Demande d'analyse par l'IA en temps réel (Mode Solo)
-  socket.on('solo_ai_guess', async ({ imageBase64, currentWord, apiKey }) => {
-    const result = await guessDrawingWithAI({ imageBase64, currentWord, apiKey });
+  socket.on('solo_ai_guess', async ({ imageBase64, apiKey, difficulty }) => {
+    const result = await guessDrawingWithAI({ imageBase64, apiKey, difficulty });
     socket.emit('solo_ai_result', result);
+  });
+
+  // Demande de dessin généré par l'IA (Mode Solo quand c'est au tour de l'IA de dessiner)
+  socket.on('solo_ai_draw', async ({ word, apiKey, difficulty }) => {
+    const result = await generateAIDrawing({ word, apiKey, difficulty });
+    socket.emit('solo_ai_draw_result', result);
   });
 
   // Obtenir un mot aléatoire par catégorie

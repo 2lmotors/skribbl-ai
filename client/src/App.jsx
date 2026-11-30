@@ -39,7 +39,12 @@ export default function App() {
   const [errorMsg, setErrorMsg] = useState('');
   const [antiCheatWarning, setAntiCheatWarning] = useState('');
   const [mobileTab, setMobileTab] = useState('chat'); // 'chat' | 'players'
-  const [soloConfig, setSoloConfig] = useState({ category: 'all', rounds: 3, duration: 60 });
+  const [soloConfig, setSoloConfig] = useState({
+    category: 'all',
+    rounds: 3,
+    duration: 60,
+    difficulty: 'expert',
+  });
 
   // Outils de dessin
   const [activeTool, setActiveTool] = useState('brush');
@@ -601,6 +606,7 @@ export default function App() {
           initialCategory={soloConfig.category}
           initialRounds={soloConfig.rounds}
           initialDuration={soloConfig.duration}
+          initialDifficulty={soloConfig.difficulty}
         />
       )}
 

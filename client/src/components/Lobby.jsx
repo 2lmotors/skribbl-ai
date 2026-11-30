@@ -43,6 +43,7 @@ export default function Lobby({
   const [soloCategory, setSoloCategory] = useState('all');
   const [soloRounds, setSoloRounds] = useState(3);
   const [soloDuration, setSoloDuration] = useState(60);
+  const [soloDifficulty, setSoloDifficulty] = useState('expert');
   const [showSoloConfig, setShowSoloConfig] = useState(false);
 
   useEffect(() => {
@@ -106,6 +107,7 @@ export default function Lobby({
       category: soloCategory,
       rounds: soloRounds,
       duration: soloDuration,
+      difficulty: soloDifficulty,
     });
   };
 
@@ -216,12 +218,27 @@ export default function Lobby({
               className="text-[11px] text-indigo-300 hover:text-white font-semibold flex items-center gap-1 transition mx-auto sm:mx-0"
             >
               <Sliders className="w-3 h-3" />
-              <span>Paramètres Solo (Tranche d'âge, manches, temps)</span>
+              <span>Paramètres Solo (Niveau IA, âge, manches, temps)</span>
               <ChevronDown className={`w-3 h-3 transition-transform ${showSoloConfig ? 'rotate-180' : ''}`} />
             </button>
 
             {showSoloConfig && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2.5 text-xs animate-fadeIn">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2.5 text-xs animate-fadeIn">
+                <div>
+                  <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                    Niveau de l'IA
+                  </label>
+                  <select
+                    value={soloDifficulty}
+                    onChange={(e) => setSoloDifficulty(e.target.value)}
+                    className="w-full px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs"
+                  >
+                    <option value="amateur">🌱 Amateur (Débutant)</option>
+                    <option value="expert">🎯 Expert (Réaliste)</option>
+                    <option value="pro">🔥 Pro (Rapide & Précis)</option>
+                  </select>
+                </div>
+
                 <div>
                   <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
                     Tranche d'âge / Style
