@@ -91,13 +91,12 @@ export default function SoloAIMode({
     aiDrawTimersRef.current = [];
   };
 
-  // Initialisation ou changement de manche
-  const startNewRound = (roundNumber = 1) => {
+  // Initialisation d'un tour (chaque manche = 1 tour Joueur + 1 tour IA)
+  const startTurn = (roundNumber = 1, role = 'player_draw') => {
     clearAiDrawTimers();
     const nextWord = getWordForCategory(category);
-    const nextRole = roundNumber % 2 === 1 ? 'player_draw' : 'ai_draw';
 
-    setTurnRole(nextRole);
+    setTurnRole(role);
     setCurrentWord(nextWord);
     setCurrentRound(roundNumber);
     setTimeLeft(roundDuration);
@@ -109,19 +108,29 @@ export default function SoloAIMode({
     setPlayerFeedback('');
     setClearTrigger((prev) => prev + 1);
 
-    if (nextRole === 'player_draw') {
+    if (role === 'player_draw') {
       setIsPreparingAiDraw(false);
-      setAiComment("À toi de dessiner ! Je ne connais pas le mot et j'essaie de deviner.");
+      setAiComment(`Manche ${roundNumber}/${totalRounds} — À toi de dessiner !`);
     } else {
       setIsPreparingAiDraw(true);
-      setAiComment("L'IA prépare son crayon...");
+      setAiComment(`Manche ${roundNumber}/${totalRounds} — L'IA prépare son crayon...`);
       const apiKey = localStorage.getItem('GEMINI_API_KEY') || '';
       socket.emit('solo_ai_draw', { word: nextWord, apiKey, difficulty });
     }
   };
 
+  const advanceNextStep = () => {
+    if (turnRoleRef.current === 'player_draw') {
+      startTurn(currentRound, 'ai_draw');
+    } else if (currentRound < totalRounds) {
+      startTurn(currentRound + 1, 'player_draw');
+    } else {
+      finishGame();
+    }
+  };
+
   useEffect(() => {
-    startNewRound(1);
+    startTurn(1, 'player_draw');
     return () => clearAiDrawTimers();
   }, [category, roundDuration]);
 
@@ -153,11 +162,7 @@ export default function SoloAIMode({
     sound.playClose();
 
     setTimeout(() => {
-      if (currentRound < totalRounds) {
-        startNewRound(currentRound + 1);
-      } else {
-        finishGame();
-      }
+      advanceNextStep();
     }, 3400);
   };
 
@@ -183,11 +188,7 @@ export default function SoloAIMode({
     confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
 
     setTimeout(() => {
-      if (currentRound < totalRounds) {
-        startNewRound(currentRound + 1);
-      } else {
-        finishGame();
-      }
+      advanceNextStep();
     }, 3200);
   };
 
@@ -329,7 +330,7 @@ export default function SoloAIMode({
           </button>
 
           <div className="px-2 py-0.5 bg-slate-950 rounded-lg border border-slate-800 text-[11px] font-bold text-slate-300 shrink-0">
-            {currentRound}/{totalRounds}
+            M.{currentRound}/{totalRounds} • {turnRole === 'player_draw' ? 'Toi' : 'IA'}
           </div>
 
           <div className="px-2 py-0.5 bg-indigo-950/60 border border-indigo-500/40 rounded-lg text-[11px] font-extrabold text-indigo-300 flex items-center gap-1 shrink-0">
@@ -491,7 +492,7 @@ export default function SoloAIMode({
 
             <h3 className="text-2xl font-black mb-1">Défi Solo Terminé !</h3>
             <p className="text-xs text-slate-400 mb-6">
-              Manches réussies : <strong className="text-emerald-400">{wonRoundsCount}</strong> / {totalRounds}
+              Tours réussis : <strong className="text-emerald-400">{wonRoundsCount}</strong> / {totalRounds * 2}
             </p>
 
             <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 mb-6">
@@ -509,7 +510,7 @@ export default function SoloAIMode({
                   setIsGameOver(false);
                   setTotalScore(0);
                   setWonRoundsCount(0);
-                  startNewRound(1);
+                  startTurn(1, 'player_draw');
                 }}
                 className="py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition"
               >
