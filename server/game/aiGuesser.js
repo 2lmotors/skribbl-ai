@@ -12,14 +12,21 @@ const GEMINI_VISION_MODELS = [
   'gemini-3-flash-preview',
 ];
 
-async function callGeminiWithFallback({ apiKey, contents, temperature = 0.35 }) {
-  for (const model of GEMINI_VISION_MODELS) {
+async function callGeminiWithFallback({
+  apiKey,
+  contents,
+  temperature = 0.35,
+  models = GEMINI_VISION_MODELS,
+  timeoutMs = 7000,
+}) {
+  for (const model of models) {
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey.trim()}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(timeoutMs),
           body: JSON.stringify({
             contents,
             generationConfig: {
@@ -150,6 +157,8 @@ Retourne UNIQUEMENT un JSON valide avec une liste de tracés ("strokes") :
     const parsed = await callGeminiWithFallback({
       apiKey: effectiveKey,
       temperature: difficulty === 'amateur' ? 0.7 : 0.3,
+      models: ['gemini-2.5-flash-lite', 'gemini-flash-latest'],
+      timeoutMs: 4500,
       contents: [{ parts: [{ text: prompt }] }],
     });
 

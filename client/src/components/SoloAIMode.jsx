@@ -70,6 +70,7 @@ export default function SoloAIMode({
   const [aiGuesses, setAiGuesses] = useState([]);
   const [aiComment, setAiComment] = useState("Dessine ! J'observe en direct pour deviner...");
   const [hasWonCurrentRound, setHasWonCurrentRound] = useState(false);
+  const [isPreparingAiDraw, setIsPreparingAiDraw] = useState(false);
   const [playerGuessText, setPlayerGuessText] = useState('');
   const [playerFeedback, setPlayerFeedback] = useState('');
 
@@ -109,9 +110,11 @@ export default function SoloAIMode({
     setClearTrigger((prev) => prev + 1);
 
     if (nextRole === 'player_draw') {
+      setIsPreparingAiDraw(false);
       setAiComment("À toi de dessiner ! Je ne connais pas le mot et j'essaie de deviner.");
     } else {
-      setAiComment("C'est à mon tour de dessiner ! Regarde le tableau et devine le mot.");
+      setIsPreparingAiDraw(true);
+      setAiComment("L'IA prépare son crayon...");
       const apiKey = localStorage.getItem('GEMINI_API_KEY') || '';
       socket.emit('solo_ai_draw', { word: nextWord, apiKey, difficulty });
     }
@@ -122,9 +125,9 @@ export default function SoloAIMode({
     return () => clearAiDrawTimers();
   }, [category, roundDuration]);
 
-  // Chronomètre de manche
+  // Chronomètre de manche (en pause pendant que l'IA prépare ses premiers traits)
   useEffect(() => {
-    if (!isRoundActive || hasWonCurrentRound || isGameOver) return;
+    if (!isRoundActive || hasWonCurrentRound || isGameOver || isPreparingAiDraw) return;
 
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
@@ -141,7 +144,7 @@ export default function SoloAIMode({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isRoundActive, hasWonCurrentRound, isGameOver]);
+  }, [isRoundActive, hasWonCurrentRound, isGameOver, isPreparingAiDraw]);
 
   const handleTimeOut = () => {
     clearAiDrawTimers();
@@ -210,9 +213,11 @@ export default function SoloAIMode({
     const handleAiDrawResult = ({ strokes }) => {
       if (!Array.isArray(strokes) || turnRoleRef.current !== 'ai_draw') return;
       clearAiDrawTimers();
+      setIsPreparingAiDraw(false);
+      setAiComment("C'est à mon tour de dessiner ! Regarde le tableau et devine le mot.");
 
-      const stepDelay = difficulty === 'amateur' ? 140 : difficulty === 'pro' ? 45 : 85;
-      let elapsed = 350;
+      const stepDelay = difficulty === 'amateur' ? 110 : difficulty === 'pro' ? 35 : 65;
+      let elapsed = 80;
 
       strokes.forEach((stroke) => {
         const pts = stroke?.points || [];
