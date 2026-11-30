@@ -290,10 +290,16 @@ export async function generateAIDrawing({ word, apiKey, difficulty = 'expert' })
         ? 'Dessin détaillé et très reconnaissable avec 8 à 14 tracés.'
         : 'Dessin clair et reconnaissable avec 6 à 10 tracés.';
 
-    const prompt = `Tu es un joueur qui dessine le mot "${word}" sur un tableau blanc de taille 800x500 pixels (x de 80 à 720, y de 60 à 440).
+    const prompt = `Tu es un joueur doué qui dessine le mot "${word}" sur un tableau blanc de taille 800x500 pixels (x de 80 à 720, y de 60 à 440).
 ${detailHint}
-N'écris JAMAIS aucune lettre ni aucun texte. Dessine uniquement des formes visuelles.
-Retourne UNIQUEMENT un JSON valide avec une liste de tracés ("strokes") :
+RÈGLES IMPORTANTES :
+- N'écris JAMAIS aucune lettre, aucun chiffre ni aucun texte.
+- Utilise UNIQUEMENT des couleurs foncées ou bien visibles sur fond blanc (#000000, #dc2626, #2563eb, #16a34a, #d97706, #9333ea, #78350f) — JAMAIS de jaune très pâle ni de blanc.
+- Sépare ton dessin en 2 étapes :
+  1) "strokes" : la silhouette principale claire et reconnaissable du mot.
+  2) "detailStrokes" : 5 à 8 traits supplémentaires de détails ou de contexte (ex: décor, accessoires, ombres, éléments caractéristiques) qui rendent le mot évident si le joueur n'a pas encore trouvé.
+
+Retourne UNIQUEMENT un JSON valide :
 {
   "strokes": [
     {
@@ -301,19 +307,32 @@ Retourne UNIQUEMENT un JSON valide avec une liste de tracés ("strokes") :
       "size": 8,
       "points": [{"x": 200, "y": 200}, {"x": 300, "y": 250}, {"x": 400, "y": 200}]
     }
+  ],
+  "detailStrokes": [
+    {
+      "color": "#d97706",
+      "size": 7,
+      "points": [{"x": 250, "y": 300}, {"x": 350, "y": 320}]
+    }
   ]
 }`;
 
     const parsed = await callGeminiWithFallback({
       apiKey: effectiveKey,
-      temperature: difficulty === 'amateur' ? 0.7 : 0.3,
+      temperature: difficulty === 'amateur' ? 0.65 : 0.25,
       models: ['gemini-3.1-flash-lite-preview', 'gemini-flash-lite-latest', 'gemini-3-flash-preview'],
       timeoutMs: 8500,
       contents: [{ parts: [{ text: prompt }] }],
     });
 
     if (parsed && Array.isArray(parsed.strokes) && parsed.strokes.length > 0) {
-      return { strokes: subdivideStrokes(parsed.strokes), actualWord: word };
+      return {
+        strokes: subdivideStrokes(parsed.strokes),
+        detailStrokes: Array.isArray(parsed.detailStrokes)
+          ? subdivideStrokes(parsed.detailStrokes)
+          : [],
+        actualWord: word,
+      };
     }
   }
 

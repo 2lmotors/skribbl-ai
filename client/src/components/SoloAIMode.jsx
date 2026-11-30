@@ -76,6 +76,8 @@ export default function SoloAIMode({
 
   const autoAnalyzeTimerRef = useRef(null);
   const aiDrawTimersRef = useRef([]);
+  const aiDetailStrokesRef = useRef([]);
+  const detailTriggeredRef = useRef(false);
   const isAnalyzingRef = useRef(false);
   const hasWonRef = useRef(false);
   const currentWordRef = useRef('');
@@ -94,6 +96,8 @@ export default function SoloAIMode({
   // Initialisation d'un tour (chaque manche = 1 tour Joueur + 1 tour IA)
   const startTurn = (roundNumber = 1, role = 'player_draw') => {
     clearAiDrawTimers();
+    aiDetailStrokesRef.current = [];
+    detailTriggeredRef.current = false;
     const nextWord = getWordForCategory(category);
 
     setTurnRole(role);
@@ -211,20 +215,11 @@ export default function SoloAIMode({
       }
     };
 
-    const handleAiDrawResult = ({ strokes, actualWord }) => {
-      if (!Array.isArray(strokes) || turnRoleRef.current !== 'ai_draw') return;
-      if (actualWord && actualWord !== currentWordRef.current) {
-        setCurrentWord(actualWord);
-        currentWordRef.current = actualWord;
-      }
-      clearAiDrawTimers();
-      setIsPreparingAiDraw(false);
-      setAiComment("C'est à mon tour de dessiner ! Regarde le tableau et devine le mot.");
-
+    const playStrokeSequence = (strokesList, startOffsetMs = 80) => {
       const stepDelay = difficulty === 'amateur' ? 110 : difficulty === 'pro' ? 35 : 65;
-      let elapsed = 80;
+      let elapsed = startOffsetMs;
 
-      strokes.forEach((stroke) => {
+      strokesList.forEach((stroke) => {
         const pts = stroke?.points || [];
         if (pts.length === 0) return;
         const color = stroke.color || '#000000';
@@ -246,8 +241,23 @@ export default function SoloAIMode({
           setExternalDrawAction({ type: 'end' });
         }, elapsed);
         aiDrawTimersRef.current.push(endTid);
-        elapsed += 180;
+        elapsed += 160;
       });
+    };
+
+    const handleAiDrawResult = ({ strokes, detailStrokes = [], actualWord }) => {
+      if (!Array.isArray(strokes) || turnRoleRef.current !== 'ai_draw') return;
+      if (actualWord && actualWord !== currentWordRef.current) {
+        setCurrentWord(actualWord);
+        currentWordRef.current = actualWord;
+      }
+      clearAiDrawTimers();
+      setIsPreparingAiDraw(false);
+      setAiComment("C'est à mon tour de dessiner ! Regarde le tableau et devine le mot.");
+      aiDetailStrokesRef.current = Array.isArray(detailStrokes) ? detailStrokes : [];
+      detailTriggeredRef.current = false;
+
+      playStrokeSequence(strokes, 80);
     };
 
     socket.on('solo_ai_result', handleAiResult);
@@ -288,6 +298,48 @@ export default function SoloAIMode({
     });
   };
 
+  // Ajout automatique de détails par l'IA si le joueur n'a pas encore trouvé à mi-temps
+  useEffect(() => {
+    if (
+      turnRole !== 'ai_draw' ||
+      !isRoundActive ||
+      hasWonCurrentRound ||
+      isPreparingAiDraw ||
+      detailTriggeredRef.current
+    ) {
+      return;
+    }
+
+    const triggerAt = Math.floor(roundDuration * 0.55);
+    if (timeLeft <= triggerAt && aiDetailStrokesRef.current.length > 0) {
+      detailTriggeredRef.current = true;
+      setAiComment("✏️ L'IA ajoute des détails pour t'aider à trouver !");
+      const stepDelay = difficulty === 'amateur' ? 100 : difficulty === 'pro' ? 35 : 60;
+      let elapsed = 100;
+      aiDetailStrokesRef.current.forEach((stroke) => {
+        const pts = stroke?.points || [];
+        if (pts.length === 0) return;
+        const color = stroke.color || '#000000';
+        const size = stroke.size || 8;
+        pts.forEach((pt, idx) => {
+          const x = Math.max(0.02, Math.min(0.98, (pt.x || 0) / 800));
+          const y = Math.max(0.02, Math.min(0.98, (pt.y || 0) / 500));
+          const type = idx === 0 ? 'start' : 'draw';
+          const tid = setTimeout(() => {
+            setExternalDrawAction({ type, x, y, color, size });
+          }, elapsed);
+          aiDrawTimersRef.current.push(tid);
+          elapsed += stepDelay;
+        });
+        const endTid = setTimeout(() => {
+          setExternalDrawAction({ type: 'end' });
+        }, elapsed);
+        aiDrawTimersRef.current.push(endTid);
+        elapsed += 140;
+      });
+    }
+  }, [timeLeft, turnRole, isRoundActive, hasWonCurrentRound, isPreparingAiDraw, roundDuration, difficulty]);
+
   // Soumission de la devinette du joueur quand c'est l'IA qui dessine
   const handlePlayerGuessSubmit = (e) => {
     e.preventDefault();
@@ -305,10 +357,30 @@ export default function SoloAIMode({
     }
   };
 
-  const maskedWord = currentWord
-    .split('')
-    .map((c) => (c === ' ' ? '  ' : c === '-' ? '-' : '_'))
-    .join(' ');
+  const revealCount =
+    timeLeft <= Math.floor(roundDuration * 0.25)
+      ? 2
+      : timeLeft <= Math.floor(roundDuration * 0.5)
+      ? 1
+      : 0;
+
+  const maskedWord = (() => {
+    const chars = currentWord.split('');
+    const letterIndices = chars
+      .map((c, idx) => (/[a-zA-ZÀ-ÿ]/.test(c) ? idx : -1))
+      .filter((idx) => idx !== -1);
+    const revealed = new Set();
+    for (let i = 0; i < Math.min(revealCount, Math.floor(letterIndices.length / 2)); i++) {
+      revealed.add(letterIndices[(i * 3 + 1) % letterIndices.length]);
+    }
+    return chars
+      .map((c, idx) => {
+        if (c === ' ') return '  ';
+        if (c === '-') return '-';
+        return revealed.has(idx) ? c.toUpperCase() : '_';
+      })
+      .join(' ');
+  })();
 
   const isUrgent = timeLeft <= 10 && timeLeft > 0;
   const isCritical = timeLeft <= 5 && timeLeft > 0;
