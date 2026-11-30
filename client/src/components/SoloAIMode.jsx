@@ -138,7 +138,7 @@ export default function SoloAIMode({
     return () => clearAiDrawTimers();
   }, [category, roundDuration]);
 
-  // Chronomètre de manche (en pause pendant que l'IA prépare ses premiers traits)
+  // Chronomètre de manche (décrémente uniquement, la fin est gérée par useEffect dédié)
   useEffect(() => {
     if (!isRoundActive || hasWonCurrentRound || isGameOver || isPreparingAiDraw) return;
 
@@ -146,7 +146,6 @@ export default function SoloAIMode({
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          handleTimeOut();
           return 0;
         }
         if (prev - 1 <= 10) {
@@ -159,15 +158,22 @@ export default function SoloAIMode({
     return () => clearInterval(timer);
   }, [isRoundActive, hasWonCurrentRound, isGameOver, isPreparingAiDraw]);
 
+  // Déclenchement propre à 0s : révèle le mot 3 secondes en haut avant de passer au tour suivant
+  useEffect(() => {
+    if (timeLeft === 0 && isRoundActive && !hasWonCurrentRound && !isGameOver && !isPreparingAiDraw) {
+      handleTimeOut();
+    }
+  }, [timeLeft, isRoundActive, hasWonCurrentRound, isGameOver, isPreparingAiDraw]);
+
   const handleTimeOut = () => {
     clearAiDrawTimers();
     setIsRoundActive(false);
-    setAiComment(`Temps écoulé ! Le mot était : "${currentWordRef.current.toUpperCase()}".`);
+    setAiComment(`⏱️ Temps écoulé ! Le mot était : "${currentWordRef.current.toUpperCase()}".`);
     sound.playClose();
 
     setTimeout(() => {
       advanceNextStep();
-    }, 3400);
+    }, 3000);
   };
 
   const finishGame = () => {
@@ -382,6 +388,8 @@ export default function SoloAIMode({
       .join(' ');
   })();
 
+  const letterCount = currentWord.replace(/[^a-zA-ZÀ-ÿ]/g, '').length;
+
   const isUrgent = timeLeft <= 10 && timeLeft > 0;
   const isCritical = timeLeft <= 5 && timeLeft > 0;
   const timerStyle = isCritical
@@ -442,8 +450,8 @@ export default function SoloAIMode({
         </div>
       </header>
 
-      {/* BANNIÈRE MOT À DESSINER / INDICE / RÉVÉLATION */}
-      <div className="bg-gradient-to-r from-pink-500/20 via-indigo-500/20 to-purple-500/20 border border-indigo-400/40 px-3 py-1 rounded-xl text-center shrink-0 shadow-sm flex items-center justify-center gap-2">
+      {/* BANNIÈRE MOT À DESSINER / INDICE / RÉVÉLATION 3s */}
+      <div className="bg-gradient-to-r from-pink-500/20 via-indigo-500/20 to-purple-500/20 border border-indigo-400/40 px-3 py-1 rounded-xl text-center shrink-0 shadow-sm flex items-center justify-center gap-2 flex-wrap">
         <span className="text-[10px] sm:text-xs uppercase font-extrabold text-indigo-300 tracking-wider shrink-0">
           {turnRole === 'player_draw'
             ? 'Mot à dessiner :'
@@ -451,11 +459,22 @@ export default function SoloAIMode({
             ? '⏱️ Le mot était :'
             : "L'IA dessine :"}
         </span>
-        <span className="text-sm sm:text-xl font-black uppercase tracking-wider text-white">
+        <span
+          className={`text-sm sm:text-xl font-black uppercase tracking-wider ${
+            !isRoundActive && !hasWonCurrentRound && turnRole === 'ai_draw'
+              ? 'text-amber-300 animate-pulse'
+              : 'text-white'
+          }`}
+        >
           {turnRole === 'player_draw' || hasWonCurrentRound || !isRoundActive
             ? currentWord
             : maskedWord}
         </span>
+        {turnRole === 'ai_draw' && isRoundActive && !hasWonCurrentRound && (
+          <span className="text-[11px] font-bold text-indigo-200 bg-indigo-950/70 border border-indigo-500/40 px-2 py-0.5 rounded-full">
+            {letterCount} lettres
+          </span>
+        )}
       </div>
 
       {/* 2. ZONE DE DESSIN */}
